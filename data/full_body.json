@@ -1,0 +1,102 @@
+{
+  "title": "Full Body Workout",
+  "restBetweenExercisesSec": 60,
+  "exercises": [
+    {
+      "name": "Barbell Squats",
+      "type": "imu",
+      "sets": 3,
+      "reps": "10",
+      "restBetweenRepsSec": 4,
+      "restAfterSetSec": 90,
+      "inactivityTimeoutMs": 45000,
+      "imuParams": {
+        "devHigh": 1.8,
+        "devLow": -1.5,
+        "minRepMs": 1000,
+        "maxRepMs": 3500,
+        "refractoryMs": 700
+      }
+    },
+    {
+      "name": "Bench Press",
+      "type": "imu",
+      "sets": 3,
+      "reps": "10",
+      "restBetweenRepsSec": 3,
+      "restAfterSetSec": 75,
+      "inactivityTimeoutMs": 40000,
+      "imuParams": {
+        "devHigh": 1.6,
+        "devLow": -1.2,
+        "minRepMs": 800,
+        "maxRepMs": 2500,
+        "refractoryMs": 600
+      }
+    },
+    {
+      "name": "Bent Over Rows",
+      "type": "imu",
+      "sets": 3,
+      "reps": "10",
+      "restBetweenRepsSec": 3,
+      "restAfterSetSec": 75,
+      "inactivityTimeoutMs": 45000,
+      "imuParams": {
+        "devHigh": 1.5,
+        "devLow": -1.3,
+        "minRepMs": 900,
+        "maxRepMs": 2800,
+        "refractoryMs": 600
+      }
+    },
+    {
+      "name": "Overhead Press",
+      "type": "imu",
+      "sets": 3,
+      "reps": "10",
+      "restBetweenRepsSec": 3,
+      "restAfterSetSec": 75,
+      "inactivityTimeoutMs": 40000,
+      "imuParams": {
+        "devHigh": 1.7,
+        "devLow": -1.4,
+        "minRepMs": 800,
+        "maxRepMs": 2800,
+        "refractoryMs": 600
+      }
+    },
+    {
+      "name": "Romanian Deadlifts",
+      "type": "imu",
+      "sets": 3,
+      "reps": "12",
+      "restBetweenRepsSec": 4,
+      "restAfterSetSec": 75,
+      "inactivityTimeoutMs": 45000,
+      "imuParams": {
+        "devHigh": 1.6,
+        "devLow": -1.4,
+        "minRepMs": 1100,
+        "maxRepMs": 3200,
+        "refractoryMs": 700
+      }
+    },
+    {
+      "name": "Plank",
+      "type": "timed",
+      "sets": 3,
+      "reps": "1",
+      "restAfterSetSec": 60,
+      "repDurationSec": 60,
+      "restAfterRepSec": 0
+    },
+    {
+      "name": "Running",
+      "type": "cardio",
+      "sets": 1,
+      "durationSec": 600,
+      "restAfterSetSec": 0
+    }
+  ]
+}

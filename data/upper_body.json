@@ -1,0 +1,86 @@
+{
+  "title": "Upper Body Strength",
+  "restBetweenExercisesSec": 60,
+  "exercises": [
+    {
+      "name": "Bench Press",
+      "type": "imu",
+      "sets": 4,
+      "reps": "8",
+      "restBetweenRepsSec": 3,
+      "restAfterSetSec": 90,
+      "inactivityTimeoutMs": 40000,
+      "imuParams": {
+        "devHigh": 1.6,
+        "devLow": -1.2,
+        "minRepMs": 800,
+        "maxRepMs": 2500,
+        "refractoryMs": 600
+      }
+    },
+    {
+      "name": "Bent Over Rows",
+      "type": "imu",
+      "sets": 4,
+      "reps": "10",
+      "restBetweenRepsSec": 3,
+      "restAfterSetSec": 75,
+      "inactivityTimeoutMs": 45000,
+      "imuParams": {
+        "devHigh": 1.5,
+        "devLow": -1.3,
+        "minRepMs": 900,
+        "maxRepMs": 2800,
+        "refractoryMs": 600
+      }
+    },
+    {
+      "name": "Shoulder Press",
+      "type": "imu",
+      "sets": 3,
+      "reps": "10",
+      "restBetweenRepsSec": 3,
+      "restAfterSetSec": 75,
+      "inactivityTimeoutMs": 40000,
+      "imuParams": {
+        "devHigh": 1.7,
+        "devLow": -1.4,
+        "minRepMs": 800,
+        "maxRepMs": 2800,
+        "refractoryMs": 600
+      }
+    },
+    {
+      "name": "Bicep Curls",
+      "type": "imu",
+      "sets": 3,
+      "reps": "12",
+      "restBetweenRepsSec": 2,
+      "restAfterSetSec": 60,
+      "inactivityTimeoutMs": 35000,
+      "imuParams": {
+        "devHigh": 1.2,
+        "devLow": -0.9,
+        "minRepMs": 600,
+        "maxRepMs": 2000,
+        "refractoryMs": 500
+      }
+    },
+    {
+      "name": "Tricep Extensions",
+      "type": "imu",
+      "sets": 3,
+      "reps": "12",
+      "restBetweenRepsSec": 2,
+      "restAfterSetSec": 60,
+      "inactivityTimeoutMs": 35000,
+      "imuParams": {
+        "devHigh": 1.3,
+        "devLow": -1.0,
+        "minRepMs": 700,
+        "maxRepMs": 2200,
+        "refractoryMs": 500
+      }
+    }
+  ]
+}

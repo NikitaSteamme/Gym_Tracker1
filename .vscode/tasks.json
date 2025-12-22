@@ -1,0 +1,29 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Arduino: Verify/Compile",
+            "type": "process",
+            "command": "verify",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Arduino: Upload",
+            "type": "process",
+            "command": "upload",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Arduino: Upload Using Programmer",
+            "type": "process",
+            "command": "uploadUsingProgrammer",
+            "group": "build",
+            "problemMatcher": []
+        }
+    ]
+}
