@@ -5,6 +5,10 @@
 #include <vector>
 #include <ArduinoJson.h>
 
+// Версия формата тренировок. Увеличивать при ломающих изменениях схемы.
+// Приложение должно включать "tracker_format": 1 в каждый загружаемый файл.
+#define TRACKER_FORMAT_VERSION 1
+
 struct Exercise {
   String name;
   String type;
@@ -21,6 +25,7 @@ struct Exercise {
 struct Workout {
   String title;
   int restBetweenExercisesSec;
+  int formatVersion = 0;  // из поля "tracker_format" в JSON, 0 = поле отсутствует
   std::vector<Exercise> exercises;
 };
 

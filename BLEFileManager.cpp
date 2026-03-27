@@ -9,12 +9,35 @@ void updateWorkoutList();
 void processBleCommand(String command);
 bool validateWorkoutFile(const char* filename);
 
+#define MAX_TRACKER_WORKOUTS 4
+
+// Стандартный CRC32 (poly 0xEDB88320). BLE link-layer гарантирует
+// целостность передачи; CRC32 используется для сравнения версий при синхронизации.
+static uint32_t computeFileCrc32(const String& path) {
+  File file = SPIFFS.open(path.c_str(), "r");
+  if (!file) return 0;
+  uint32_t crc = 0xFFFFFFFF;
+  uint8_t buf[64];
+  while (file.available()) {
+    int n = file.read(buf, sizeof(buf));
+    for (int i = 0; i < n; i++) {
+      crc ^= buf[i];
+      for (int j = 0; j < 8; j++) {
+        crc = (crc >> 1) ^ (0xEDB88320u & (uint32_t)(-(int32_t)(crc & 1u)));
+      }
+    }
+  }
+  file.close();
+  return ~crc;
+}
+
 #define SERVICE_UUID        "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define RX_CHARACTERISTIC_UUID "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 #define TX_CHARACTERISTIC_UUID "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
 
 bool isBleActive = false;
 bool isDeviceConnected = false;
+bool soundMuted = false;
 BLEServer *pServer = NULL;
 BLEService *pService = NULL;
 BLECharacteristic *pCharacteristic = NULL;
@@ -29,11 +52,13 @@ class MyServerCallbacks: public BLEServerCallbacks {
     void onConnect(BLEServer* pServer) {
       Serial.println("Device connected");
       isDeviceConnected = true;
+      soundMuted = true;
     }
 
     void onDisconnect(BLEServer* pServer) {
       Serial.println("Device disconnected - resetting BLE state");
       isDeviceConnected = false;
+      soundMuted = false;
       
       // Reset all BLE state variables to ensure clean reconnection
       uploadFilename = "";
@@ -62,6 +87,17 @@ class MyCharacteristicCallbacks: public BLECharacteristicCallbacks {
 };
 
 
+static int countWorkoutFiles() {
+  int count = 0;
+  File root = SPIFFS.open("/");
+  File f = root.openNextFile();
+  while (f) {
+    if (String(f.name()).endsWith(".json")) count++;
+    f = root.openNextFile();
+  }
+  return count;
+}
+
 void processBleCommand(String command) {
   if (command.startsWith("UPLOAD")) {
     if (isUploading) {
@@ -77,7 +113,15 @@ void processBleCommand(String command) {
     if (!filename.endsWith(".json")) {
       filename += ".json";
     }
-    
+
+    // Проверяем лимит: если файла с таким именем ещё нет — считаем как новый слот
+    String fullPathCheck = "/" + filename;
+    if (!SPIFFS.exists(fullPathCheck.c_str()) && countWorkoutFiles() >= MAX_TRACKER_WORKOUTS) {
+      pTxCharacteristic->setValue("FAIL:Workout limit reached (max 4)");
+      pTxCharacteristic->notify();
+      return;
+    }
+
     // Start upload process - set upload flag immediately to catch any incoming data
     uploadFilename = filename;
     uploadData = "";
@@ -214,9 +258,9 @@ void processBleCommand(String command) {
   else if (command.startsWith("DOWNLOAD")) {
     String filename = command.substring(9);
     filename.trim();
-    
-    // Automatically add .json extension if not present
-    if (!filename.endsWith(".json")) {
+
+    // Add .json only if no extension present (preserve .txt for log files)
+    if (!filename.endsWith(".json") && !filename.endsWith(".txt")) {
       filename += ".json";
     }
     
@@ -245,12 +289,99 @@ void processBleCommand(String command) {
       pTxCharacteristic->notify();
     }
   }
+  else if (command == "LIST_DETAIL") {
+    // Возвращает: "filename.json:size:crc32hex\n" для каждой тренировки + "END"
+    String result = "";
+    File root = SPIFFS.open("/");
+    File file = root.openNextFile();
+    while (file) {
+      String fname = String(file.name());
+      if (fname.endsWith(".json")) {
+        if (fname.startsWith("/")) fname = fname.substring(1);
+        uint32_t crc = computeFileCrc32("/" + fname);
+        char line[80];
+        snprintf(line, sizeof(line), "%s:%d:%08x\n", fname.c_str(), (int)file.size(), crc);
+        result += line;
+      }
+      file = root.openNextFile();
+    }
+    for (int i = 0; i < (int)result.length(); i += 100) {
+      pTxCharacteristic->setValue(result.substring(i, i + 100).c_str());
+      pTxCharacteristic->notify();
+      delay(50);
+    }
+    pTxCharacteristic->setValue("END");
+    pTxCharacteristic->notify();
+  }
+  else if (command.startsWith("CHECKSUM")) {
+    String filename = command.substring(9);
+    filename.trim();
+    if (!filename.endsWith(".json") && !filename.endsWith(".txt")) {
+      filename += ".json";
+    }
+    String path = "/" + filename;
+    if (SPIFFS.exists(path.c_str())) {
+      uint32_t crc = computeFileCrc32(path);
+      char resp[32];
+      snprintf(resp, sizeof(resp), "CRC32:%08x", crc);
+      pTxCharacteristic->setValue(resp);
+    } else {
+      pTxCharacteristic->setValue("FAIL:File not found");
+    }
+    pTxCharacteristic->notify();
+  }
+  else if (command.startsWith("MUTE")) {
+    String val = command.substring(5);
+    val.trim();
+    soundMuted = (val == "1");
+    pTxCharacteristic->setValue(soundMuted ? "OK:MUTED" : "OK:UNMUTED");
+    pTxCharacteristic->notify();
+  }
+  else if (command == "LIST_LOGS") {
+    String fileList = "";
+    File root = SPIFFS.open("/");
+    File file = root.openNextFile();
+    while (file) {
+      if (String(file.name()).endsWith(".txt")) {
+        fileList += String(file.name()) + " (" + String(file.size()) + " bytes)\n";
+      }
+      file = root.openNextFile();
+    }
+    if (fileList.length() == 0) fileList = "No log files found";
+    for (int i = 0; i < (int)fileList.length(); i += 100) {
+      pTxCharacteristic->setValue(fileList.substring(i, i + 100).c_str());
+      pTxCharacteristic->notify();
+      delay(50);
+    }
+  }
+  else if (command == "CLEAR_LOGS") {
+    int deletedCount = 0;
+    File root = SPIFFS.open("/");
+    File file = root.openNextFile();
+    while (file) {
+      String fname = String(file.name());
+      file = root.openNextFile();
+      if (fname.endsWith(".txt")) {
+        SPIFFS.remove("/" + fname);
+        deletedCount++;
+      }
+    }
+    pTxCharacteristic->setValue(("OK:DELETED " + String(deletedCount) + " logs").c_str());
+    pTxCharacteristic->notify();
+  }
   else if (command == "HELP") {
-    pTxCharacteristic->setValue("Commands: UPLOAD filename, DELETE filename, LIST, DOWNLOAD filename, HELP");
+    pTxCharacteristic->setValue("UPLOAD,DELETE,LIST,LIST_DETAIL,CHECKSUM,LIST_LOGS,CLEAR_LOGS,DOWNLOAD,MUTE 0/1,HELP");
     pTxCharacteristic->notify();
   }
   else {
     pTxCharacteristic->setValue("FAIL:Unknown command. Use HELP for commands list");
+    pTxCharacteristic->notify();
+  }
+}
+
+void sendBleEvent(const char* json) {
+  if (isDeviceConnected && pTxCharacteristic) {
+    pTxCharacteristic->setValue((uint8_t*)json, strlen(json));
     pTxCharacteristic->notify();
   }
 }

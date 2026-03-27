@@ -42,6 +42,7 @@ Workout loadWorkoutFromFile(const char* filename) {
 
   w.title = doc["title"].as<String>();
   w.restBetweenExercisesSec = doc["restBetweenExercisesSec"];
+  w.formatVersion = doc["tracker_format"] | 0;
 
   JsonArray exercises = doc["exercises"];
   Serial.print("Number of exercises: ");
@@ -109,6 +110,13 @@ Workout loadWorkoutFromFile(const char* filename) {
 bool validateWorkoutFile(const char* filename) {
   Workout w = loadWorkoutFromFile(filename);
   
+  // Проверка совместимости версии формата
+  if (w.formatVersion > TRACKER_FORMAT_VERSION) {
+    Serial.printf("Validation failed: tracker_format %d unsupported (max %d)\n",
+                  w.formatVersion, TRACKER_FORMAT_VERSION);
+    return false;
+  }
+
   // Базовая валидация
   if (w.title == "" || w.exercises.size() == 0) {
     Serial.println("Validation failed: Empty title or no exercises");

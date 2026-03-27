@@ -92,6 +92,9 @@ void setup() {
     currentRep = repCount;
     playRepCompleteSound();
     lastActivityTime = millis();
+    char evt[64];
+    snprintf(evt, sizeof(evt), "{\"e\":\"rep\",\"n\":%d,\"set\":%d}", repCount, currentSet);
+    sendBleEvent(evt);
   };
 }
 
@@ -217,7 +220,7 @@ void handleExerciseReady() {
       // Для не-IMU упражнений просто переходим в активное состояние
       currentState = STATE_EXERCISE_ACTIVE;
       lastActivityTime = millis();
-      
+
       // Для timed упражнений начинаем с фазы HOLD
       if (currentEx.type == "timed") {
         isRepActive = true; // Начинаем с фазы HOLD
@@ -228,6 +231,10 @@ void handleExerciseReady() {
         relaxStartTime = 0; // Reset relax timer
       }
     }
+    char evt[96];
+    snprintf(evt, sizeof(evt), "{\"e\":\"ex_start\",\"ex\":\"%s\",\"set\":%d,\"sets\":%d}",
+             currentEx.name.c_str(), currentSet, currentEx.sets);
+    sendBleEvent(evt);
   }
   
   // Кнопка B - пропустить упражнение
@@ -244,6 +251,7 @@ void handleExerciseActive() {
     isExercisePaused = true;
     currentState = STATE_EXERCISE_PAUSED;
     playPauseSound();
+    sendBleEvent("{\"e\":\"paused\"}");
     return;
   }
   
@@ -261,19 +269,30 @@ void handleExerciseActive() {
       playSetCompleteSound();
       advancedImu.endSet(); // Сохраняем CSV данные
       advancedImu.stopDetection(); // Останавливаем детекцию
+
+      int completedSet = currentSet;
+      int completedReps = currentRep;
       currentRep = 0;
       currentSet++;
-      
+
       if (currentSet > currentEx.sets) {
         currentSet = 1;
         currentExerciseIndex++;
         if (currentExerciseIndex >= currentWorkout.exercises.size()) {
-          // Тренировка завершена
+          char evt[96];
+          snprintf(evt, sizeof(evt), "{\"e\":\"set_done\",\"set\":%d,\"reps\":%d,\"rest\":0}", completedSet, completedReps);
+          sendBleEvent(evt);
+          delay(30);
+          sendBleEvent("{\"e\":\"workout_done\"}");
           currentState = STATE_MAIN_MENU;
           return;
         }
       }
-      
+
+      char evt[96];
+      snprintf(evt, sizeof(evt), "{\"e\":\"set_done\",\"set\":%d,\"reps\":%d,\"rest\":%d}",
+               completedSet, completedReps, currentEx.restAfterSetSec);
+      sendBleEvent(evt);
       restDuration = currentEx.restAfterSetSec;
       restStartTime = millis();
       currentState = STATE_REST;
@@ -283,17 +302,28 @@ void handleExerciseActive() {
     unsigned long elapsed = (millis() - lastActivityTime) / 1000;
     if (elapsed >= currentEx.durationSec) {
       playSetCompleteSound();
+
+      int completedSet = currentSet;
       currentSet++;
-      
+
       if (currentSet > currentEx.sets) {
         currentSet = 1;
         currentExerciseIndex++;
         if (currentExerciseIndex >= currentWorkout.exercises.size()) {
+          char evt[64];
+          snprintf(evt, sizeof(evt), "{\"e\":\"set_done\",\"set\":%d,\"reps\":0,\"rest\":0}", completedSet);
+          sendBleEvent(evt);
+          delay(30);
+          sendBleEvent("{\"e\":\"workout_done\"}");
           currentState = STATE_MAIN_MENU;
           return;
         }
       }
-      
+
+      char evt[96];
+      snprintf(evt, sizeof(evt), "{\"e\":\"set_done\",\"set\":%d,\"reps\":0,\"rest\":%d}",
+               completedSet, currentEx.restAfterSetSec);
+      sendBleEvent(evt);
       restDuration = currentEx.restAfterSetSec;
       restStartTime = millis();
       currentState = STATE_REST;
@@ -324,18 +354,30 @@ void handleExerciseActive() {
         // Проверка на завершение подхода
         if (currentRep >= currentEx.reps.toInt()) {
           playSetCompleteSound();
+
+          int completedSet = currentSet;
+          int completedReps = currentRep;
           currentRep = 0;
           currentSet++;
-          
+
           if (currentSet > currentEx.sets) {
             currentSet = 1;
             currentExerciseIndex++;
             if (currentExerciseIndex >= currentWorkout.exercises.size()) {
+              char evt[96];
+              snprintf(evt, sizeof(evt), "{\"e\":\"set_done\",\"set\":%d,\"reps\":%d,\"rest\":0}", completedSet, completedReps);
+              sendBleEvent(evt);
+              delay(30);
+              sendBleEvent("{\"e\":\"workout_done\"}");
               currentState = STATE_MAIN_MENU;
               return;
             }
           }
-          
+
+          char evt[96];
+          snprintf(evt, sizeof(evt), "{\"e\":\"set_done\",\"set\":%d,\"reps\":%d,\"rest\":%d}",
+                   completedSet, completedReps, currentEx.restAfterSetSec);
+          sendBleEvent(evt);
           // Отдых между подходами - переходим в состояние REST
           restDuration = currentEx.restAfterSetSec;
           restStartTime = millis();
@@ -365,22 +407,27 @@ void handleRest() {
   unsigned long elapsed = (millis() - restStartTime) / 1000;
   if (elapsed >= restDuration) {
     playRestEndSound();
-    
+
     // For timed exercises, play triple beep to signal ready for next set
     Exercise currentEx = currentWorkout.exercises[currentExerciseIndex];
     if (currentEx.type == "timed") {
       playTimedRestEndSound(); // Тройной сигнал готовности к следующему подходу
-      
+
       // Сбрасываем состояние timed упражнения при возврате из отдыха
       isRepActive = false;
       relaxStartTime = 0;
     }
-    
+
     // Включаем детекцию повторений только когда возвращаемся к упражнению
     if (currentEx.type == "imu") {
       advancedImu.setReady(true);
     }
-    
+
+    char evt[96];
+    snprintf(evt, sizeof(evt), "{\"e\":\"rest_end\",\"ex\":\"%s\",\"set\":%d,\"sets\":%d}",
+             currentEx.name.c_str(), currentSet, currentEx.sets);
+    sendBleEvent(evt);
+
     currentState = STATE_EXERCISE_READY;
   }
 }
@@ -400,6 +447,7 @@ void handleExercisePaused() {
     isExercisePaused = false;
     currentState = STATE_EXERCISE_ACTIVE;
     playResumeSound();
+    sendBleEvent("{\"e\":\"resumed\"}");
   }
   
   // Кнопка B - выйти в меню (долгое нажатие)
@@ -446,6 +494,7 @@ void skipExercise() {
     
     if (currentExerciseIndex >= currentWorkout.exercises.size()) {
       // Тренировка завершена
+      sendBleEvent("{\"e\":\"workout_done\"}");
       currentState = STATE_MAIN_MENU;
       Serial.println("Workout completed by skipping last set");
     } else {

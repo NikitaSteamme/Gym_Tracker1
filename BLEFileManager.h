@@ -15,5 +15,6 @@ void setupBle();
 void handleUartCommand();
 void toggleBle();
 void updateWorkoutList();
+void sendBleEvent(const char* json);
 
 #endif

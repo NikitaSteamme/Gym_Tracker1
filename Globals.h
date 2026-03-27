@@ -24,5 +24,6 @@ extern unsigned long repStartTime;
 extern bool isRepActive;
 extern unsigned long relaxStartTime;
 extern float currentAcceleration; // Текущее ускорение с поправкой (м/с²)
+extern bool soundMuted;           // Звук выключен пока подключён BLE клиент
 
 #endif

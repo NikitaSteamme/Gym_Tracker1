@@ -1,5 +1,6 @@
 #include "SoundManager.h"
 #include <M5Unified.h>
+#include "Globals.h"
 
 void initSound() {
   // Инициализация динамика - в M5Unified инициализация происходит автоматически
@@ -8,10 +9,12 @@ void initSound() {
 }
 
 void playRepCompleteSound() {
+  if (soundMuted) return;
   M5.Speaker.tone(2500, 200);
 }
 
 void playSetCompleteSound() {
+  if (soundMuted) return;
   // Loud and clear set completion sound
   M5.Speaker.tone(2800, 600);
   delay(100);
@@ -21,6 +24,7 @@ void playSetCompleteSound() {
 }
 
 void playRestEndSound() {
+  if (soundMuted) return;
   // Attention-grabbing rest end sound
   M5.Speaker.tone(2500, 800);
   delay(300);
@@ -30,6 +34,7 @@ void playRestEndSound() {
 }
 
 void playPauseSound() {
+  if (soundMuted) return;
   // Distinctive pause sound
   M5.Speaker.tone(2200, 800);  // Long and high frequency
   delay(100);
@@ -37,6 +42,7 @@ void playPauseSound() {
 }
 
 void playResumeSound() {
+  if (soundMuted) return;
   // Energetic resume sound
   M5.Speaker.tone(3000, 500);
   delay(80);
@@ -46,6 +52,7 @@ void playResumeSound() {
 }
 
 void playMenuExitSound() {
+  if (soundMuted) return;
   // Clear menu exit sound
   M5.Speaker.tone(1800, 500);
   delay(80);
@@ -55,11 +62,13 @@ void playMenuExitSound() {
 }
 
 void playTimedStartSound() {
+  if (soundMuted) return;
   // Короткий сигнал начала повторения (0.2 секунды)
   M5.Speaker.tone(2500, 200);
 }
 
 void playTimedRestEndSound() {
+  if (soundMuted) return;
   // Тройной сигнал конца отдыха (0.2 + 0.2 + 0.5 секунд)
   M5.Speaker.tone(2500, 200);
   delay(200);
@@ -69,6 +78,7 @@ void playTimedRestEndSound() {
 }
 
 void playCalibrationStartSound() {
+  if (soundMuted) return;
   // Двойной сигнал начала калибровки
   M5.Speaker.tone(2000, 300);
   delay(150);
@@ -76,6 +86,7 @@ void playCalibrationStartSound() {
 }
 
 void playCalibrationCompleteSound() {
+  if (soundMuted) return;
   // Восходящий сигнал завершения калибровки
   M5.Speaker.tone(2000, 200);
   delay(100);
@@ -85,6 +96,7 @@ void playCalibrationCompleteSound() {
 }
 
 void playSkipSound() {
+  if (soundMuted) return;
   // Нисходящий сигнал пропуска упражнения
   M5.Speaker.tone(3000, 300);
   delay(100);
